@@ -1,0 +1,63 @@
+schema: spec-driven
+
+project: corrector
+product: Nitido
+artifact_store: hybrid
+execution_mode: interactive
+strict_tdd: false
+
+context: |
+  Project: corrector; product working name: Nitido.
+  Repository is a new, non-Git, currently empty project.
+  No application stack or Tauri scaffold is present yet; do not infer one.
+  Testing, linting, type checking, and formatting tools are not detected.
+  SDD delivery uses force-chained PRs with a 400-line review budget.
+
+testing:
+  strict_tdd: false
+  detected: 2026-07-23
+  runner:
+    available: false
+    command: ""
+    framework: "—"
+  layers:
+    unit: {available: false, tool: "—"}
+    integration: {available: false, tool: "—"}
+    e2e: {available: false, tool: "—"}
+  coverage:
+    available: false
+    command: ""
+  quality:
+    linter: {available: false, command: ""}
+    type_checker: {available: false, command: ""}
+    formatter: {available: false, command: ""}
+
+delivery:
+  strategy: force-chained
+  review_budget_lines: 400
+
+rules:
+  proposal:
+    - Include rollback planning for risky changes.
+    - Keep assumptions explicit because the application stack is not scaffolded.
+  specs:
+    - Use Given/When/Then scenarios.
+    - Use RFC 2119 keywords (MUST, SHALL, SHOULD, MAY).
+  design:
+    - Document architecture decisions with rationale.
+    - Include sequence diagrams for complex flows.
+  tasks:
+    - Group tasks by phase with hierarchical numbering.
+    - Keep tasks completable in one session and slice them for chained PRs.
+  apply:
+    guidelines:
+      - Follow detected project patterns once the stack is established.
+      - Use force-chained review slices and keep each slice within the review budget.
+    tdd: false
+    test_command: ""
+  verify:
+    test_command: ""
+    build_command: ""
+    coverage_threshold: 0
+  archive:
+    - Warn before merging destructive deltas.
