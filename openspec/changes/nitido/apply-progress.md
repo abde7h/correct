@@ -220,3 +220,37 @@
 
 - Current child candidate relative to `feat/nitido-04-marker-restore`: 141 additions plus 4 deletions in source/tests before this progress entry; 145 authored changed lines, within the 350-line target and 400-line hard limit.
 - Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-05-viability-faults-{red,green}`. Both external targets, regenerated `tools/native-spike/Cargo.lock`, and any crate-local target were removed.
+
+## Late Drainage Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-06-late-drainage` targeting `feat/nitido-05-viability-faults` (`9e9b679`).
+- Boundary: deterministic guarded drainage after poll expiry only. When immediate quiescence is unavailable, exactly one late receipt may close the operation only when its operation/source evidence is positive and its observed marker remains current.
+- Fail-closed behavior: `LateCompletionDrained` carries no text and cannot become `Accepted`, proxy input, replacement input, or a viability record. Missing proof remains `QuiescenceUnavailable`; ambiguous, foreign, operation-mismatched, source-mismatched, or marker-mismatched first late receipts yield `LateDrainRejected` and leave a later receipt unread.
+- Task state: 1.3 and 1.4 remain unchecked because platform adapters, focus/overlay proof, and real-app viability evidence remain incomplete.
+
+## Late Drainage RED-to-GREEN Evidence
+
+| Phase | Command / scenario | Exact result |
+|---|---|---|
+| RED | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-06-late-drainage-red'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` after writing tests and before production changes | Exit 101; `E0599` because `LateCompletionDrained` and `LateDrainRejected` did not exist. |
+| GREEN format | `& "C:\Users\Windows\.cargo\bin\cargo.exe" fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0. |
+| GREEN focused | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-06-late-drainage-green'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` | Exit 0; 17 passed, 0 failed, 2 filtered out. |
+| GREEN full crate | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-06-late-drainage-full'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml"` | Exit 0; 19 unit tests passed, 0 failed; 0 doc-tests passed. |
+
+## Late Drainage Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | `workflow_test` with an external target — exit 0; 17 passed, 0 failed, 2 filtered out. It proves attributed late drain returns a no-text terminal outcome and ambiguous/foreign first late receipts cannot be skipped for a later valid receipt. |
+| Runtime harness command/scenario and exact result | Deterministic `MockCapturePort` late-receipt queue — exit 0. The marker guard, operation/source attribution, one-receipt terminal boundary, and no-text outcome are exercised. Native OS runtime is N/A because adapters are excluded. |
+| Rollback boundary | Revert late-drainage additions in `tools/native-spike/src/workflow.rs`, `tools/native-spike/src/workflow_test.rs`, and this section. Earlier attribution, quiescence, marker restoration, and viability-fault behavior remains intact. |
+
+## Updated Partial Task Progress
+
+- [ ] 1.3 Partial: adds deterministic safe late drain and ambiguous/foreign first-late-receipt tests. Remaining: platform ambiguous evidence and focus theft.
+- [ ] 1.4 Partial: guarded late drainage closes only positively attributed same-operation/source receipts under a current-marker guard without returning their text. Remaining: tokenized platform adapters, focus behavior, and real-app viability evidence.
+
+## Late Drainage Review Budget and Cleanup
+
+- Current child candidate relative to `feat/nitido-05-viability-faults`: source/tests are 92 additions plus 1 deletion; below the 350-line target and 400-line hard limit. Full working diff including this progress entry is 126 additions plus 1 deletion.
+- Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-06-late-drainage-{red,green,full}`. All external targets, regenerated `tools/native-spike/Cargo.lock`, and any crate-local `target/` were removed.

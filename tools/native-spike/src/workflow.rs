@@ -12,6 +12,8 @@ pub enum CaptureDecision {
     Rejected,
     TimedOutQuiescent,
     QuiescenceUnavailable,
+    LateCompletionDrained,
+    LateDrainRejected,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -115,7 +117,29 @@ pub fn capture_with_poll_limit(
 
     match port.cancel_and_prove_quiescence(operation)? {
         Quiescence::Confirmed => Ok(CaptureDecision::TimedOutQuiescent),
-        Quiescence::Unavailable => Ok(CaptureDecision::QuiescenceUnavailable),
+        Quiescence::Unavailable => drain_late_completion(port, &expected_source, operation),
+    }
+}
+
+fn drain_late_completion(
+    port: &mut impl CapturePort,
+    expected_source: &SourceApplication,
+    operation: OperationToken,
+) -> Result<CaptureDecision, PortError> {
+    let Some(receipt) = port.observe_capture()? else {
+        return Ok(CaptureDecision::QuiescenceUnavailable);
+    };
+
+    if !receipt_is_attributed(&receipt, expected_source, operation) {
+        return Ok(CaptureDecision::LateDrainRejected);
+    }
+
+    match port.current_marker() {
+        Ok(marker) if marker == receipt.observed_marker => {
+            Ok(CaptureDecision::LateCompletionDrained)
+        }
+        Ok(_) => Ok(CaptureDecision::LateDrainRejected),
+        Err(_) => Ok(CaptureDecision::QuiescenceUnavailable),
     }
 }
 
