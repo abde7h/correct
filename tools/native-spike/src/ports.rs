@@ -7,6 +7,12 @@ pub enum PortError {
     Unavailable,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum Quiescence {
+    Confirmed,
+    Unavailable,
+}
+
 pub trait CapturePort {
     fn snapshot_clipboard(&self) -> Result<ClipboardSnapshot, PortError>;
     fn dispatch_copy(
@@ -15,6 +21,10 @@ pub trait CapturePort {
         operation: OperationToken,
     ) -> Result<(), PortError>;
     fn observe_capture(&mut self) -> Result<Option<CaptureReceipt>, PortError>;
+    fn cancel_and_prove_quiescence(
+        &mut self,
+        operation: OperationToken,
+    ) -> Result<Quiescence, PortError>;
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -26,8 +36,10 @@ pub struct CopyDispatch {
 #[derive(Debug)]
 pub struct MockCapturePort {
     snapshot: ClipboardSnapshot,
-    observations: VecDeque<CaptureReceipt>,
+    observations: VecDeque<Option<CaptureReceipt>>,
+    quiescence: Quiescence,
     pub dispatched: Vec<CopyDispatch>,
+    cancellation_requests: Vec<OperationToken>,
 }
 
 impl MockCapturePort {
@@ -37,13 +49,33 @@ impl MockCapturePort {
     ) -> Self {
         Self {
             snapshot,
-            observations: observations.into_iter().collect(),
+            observations: observations.into_iter().map(Some).collect(),
+            quiescence: Quiescence::Confirmed,
             dispatched: Vec::new(),
+            cancellation_requests: Vec::new(),
+        }
+    }
+
+    pub fn with_polls(
+        snapshot: ClipboardSnapshot,
+        observations: impl IntoIterator<Item = Option<CaptureReceipt>>,
+        quiescence: Quiescence,
+    ) -> Self {
+        Self {
+            snapshot,
+            observations: observations.into_iter().collect(),
+            quiescence,
+            dispatched: Vec::new(),
+            cancellation_requests: Vec::new(),
         }
     }
 
     pub fn pending_observations(&self) -> usize {
         self.observations.len()
+    }
+
+    pub fn cancellation_requests(&self) -> usize {
+        self.cancellation_requests.len()
     }
 }
 
@@ -62,7 +94,15 @@ impl CapturePort for MockCapturePort {
     }
 
     fn observe_capture(&mut self) -> Result<Option<CaptureReceipt>, PortError> {
-        Ok(self.observations.pop_front())
+        Ok(self.observations.pop_front().flatten())
+    }
+
+    fn cancel_and_prove_quiescence(
+        &mut self,
+        operation: OperationToken,
+    ) -> Result<Quiescence, PortError> {
+        self.cancellation_requests.push(operation);
+        Ok(self.quiescence.clone())
     }
 }
 
