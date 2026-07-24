@@ -254,3 +254,38 @@
 
 - Current child candidate relative to `feat/nitido-05-viability-faults`: source/tests are 92 additions plus 1 deletion; below the 350-line target and 400-line hard limit. Full working diff including this progress entry is 126 additions plus 1 deletion.
 - Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-06-late-drainage-{red,green,full}`. All external targets, regenerated `tools/native-spike/Cargo.lock`, and any crate-local `target/` were removed.
+
+## Focus Authority Guard Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-07-focus-guard` targeting clean parent `feat/nitido-06-late-drainage` at `3eedb16` (PR #8).
+- Boundary: deterministic mock focus authority, non-activating overlay/key action, and replacement-dispatch contract only. A receipt names the source application; source identity must match both before the action and immediately before mocked replacement dispatch.
+- Fail-closed behavior: stolen or changed focus (a non-matching source receipt), unavailable proof, or any non-matching verification returns `FocusNotRetained`. That decision has no promoted text and sends no replacement request.
+- Task state: 1.3, 1.4, and 1.5 remain unchecked. This slice is mock-contract evidence only; it does not claim macOS/Windows focus behavior, implement native windows/adapters, or complete the overlay/key harness.
+
+## Focus Authority RED-to-GREEN Evidence
+
+| Phase | Command / scenario | Exact result |
+|---|---|---|
+| RED | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-07-focus-guard-red'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` after tests and before production changes | Exit 101; `E0432` for missing focus receipts, mock focus/replacement ports, non-activating action, replacement decision, and dispatch workflow. |
+| GREEN format | `& "C:\Users\Windows\.cargo\bin\cargo.exe" fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0. |
+| GREEN focused | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-07-focus-guard-green'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` | Exit 0; 20 passed, 0 failed, 2 filtered out. |
+| GREEN full crate | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-07-focus-guard-full'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml"` | Exit 0; 22 unit tests passed, 0 failed; 0 doc-tests passed. |
+
+## Focus Authority Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | External-target `workflow_test` exit 0; 20 passed, 0 failed, 2 filtered out. It covers retained source focus, source theft/change before or after the non-activating action, unavailable proof, and zero replacement requests on every failure. |
+| Runtime harness command/scenario and exact result | Deterministic `MockFocusAuthority` plus `MockReplacementPort`, exit 0. It models source-identity receipts before overlay/key flow and before dispatch. Native OS runtime is N/A because adapters/windows are explicitly excluded. |
+| Rollback boundary | Revert focus-contract additions in `tools/native-spike/src/ports.rs`, `tools/native-spike/src/workflow.rs`, `tools/native-spike/src/workflow_test.rs`, and this section. Previous capture, cleanup, viability, and late-drainage guards remain intact. |
+
+## Updated Partial Task Progress
+
+- [ ] 1.3 Partial: deterministic focus-retained, focus-theft/change, and unavailable-focus-proof cases are green alongside all earlier capture/cleanup cases. Remaining: platform ambiguous evidence and full task definition.
+- [ ] 1.4 Partial: replacement dispatch now requires matching mock source-focus proof before overlay/key flow and immediately before dispatch. Remaining: tokenized platform adapters, real focus behavior, and real-app viability evidence.
+- [ ] 1.5 Partial: a non-activating mock action contract exists only; macOS pre-created window and Windows overlay focus behavior remain unimplemented and unproven.
+
+## Focus Authority Review Budget and Cleanup
+
+- Current child candidate relative to `feat/nitido-06-late-drainage`: source/tests are 196 additions plus 5 deletions before progress metadata; within the <=350 target and 400-line hard limit.
+- Cargo used unique external `nitido-07-focus-guard-{red,green,full}` targets. All external targets, regenerated `tools/native-spike/Cargo.lock`, and any crate-local `target/` were removed.

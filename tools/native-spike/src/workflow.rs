@@ -1,6 +1,9 @@
 //! Capture decisions remain fail-closed until platform adapters provide attribution.
 
-use crate::ports::{CapturePort, ConditionalRestore, PortError, Quiescence};
+use crate::ports::{
+    CapturePort, ConditionalRestore, FocusAuthority, FocusReceipt, PortError, Quiescence,
+    ReplacementPort,
+};
 use crate::receipt::{
     CaptureReceipt, ClipboardSnapshot, OperationToken, PlatformEvidence, SourceApplication,
     WriteMarker,
@@ -14,6 +17,17 @@ pub enum CaptureDecision {
     QuiescenceUnavailable,
     LateCompletionDrained,
     LateDrainRejected,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum NonActivatingOverlayKeyAction {
+    AcceptCorrected,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReplacementDecision {
+    Dispatched,
+    FocusNotRetained,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -95,6 +109,30 @@ pub fn capture_once(
     capture_with_poll_limit(port, expected_source, operation, 1)
 }
 
+pub fn dispatch_replacement_after_non_activating_action(
+    focus: &mut impl FocusAuthority,
+    replacement: &mut impl ReplacementPort,
+    source: SourceApplication,
+    _action: NonActivatingOverlayKeyAction,
+) -> Result<ReplacementDecision, PortError> {
+    if !source_focus_matches(
+        focus.prove_source_focus_before_overlay_key_action(&source),
+        &source,
+    ) {
+        return Ok(ReplacementDecision::FocusNotRetained);
+    }
+
+    if !source_focus_matches(
+        focus.verify_source_focus_before_replacement(&source),
+        &source,
+    ) {
+        return Ok(ReplacementDecision::FocusNotRetained);
+    }
+
+    replacement.dispatch_replacement(source)?;
+    Ok(ReplacementDecision::Dispatched)
+}
+
 pub fn capture_with_poll_limit(
     port: &mut impl CapturePort,
     expected_source: SourceApplication,
@@ -157,4 +195,8 @@ fn receipt_is_attributed(
                 source_application_matches: true,
             }
         )
+}
+
+fn source_focus_matches(receipt: FocusReceipt, expected_source: &SourceApplication) -> bool {
+    matches!(receipt, FocusReceipt::SourceRetained(source) if source == *expected_source)
 }

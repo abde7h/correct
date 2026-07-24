@@ -25,6 +25,27 @@ pub enum ConditionalRestore {
     WriteFault,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum FocusReceipt {
+    SourceRetained(SourceApplication),
+    Unavailable,
+}
+
+pub trait FocusAuthority {
+    fn prove_source_focus_before_overlay_key_action(
+        &mut self,
+        source: &SourceApplication,
+    ) -> FocusReceipt;
+    fn verify_source_focus_before_replacement(
+        &mut self,
+        source: &SourceApplication,
+    ) -> FocusReceipt;
+}
+
+pub trait ReplacementPort {
+    fn dispatch_replacement(&mut self, source: SourceApplication) -> Result<(), PortError>;
+}
+
 pub trait CapturePort {
     fn snapshot_clipboard(&self) -> Result<ClipboardSnapshot, PortError>;
     fn current_marker(&self) -> Result<WriteMarker, PortError>;
@@ -63,6 +84,55 @@ pub struct MockCapturePort {
     competing_write_at_restore: Option<ClipboardSnapshot>,
     pub dispatched: Vec<CopyDispatch>,
     cancellation_requests: Vec<OperationToken>,
+}
+
+#[derive(Debug)]
+pub struct MockFocusAuthority {
+    before_action: FocusReceipt,
+    before_replacement: FocusReceipt,
+}
+
+impl MockFocusAuthority {
+    pub fn new(before_action: FocusReceipt, before_replacement: FocusReceipt) -> Self {
+        Self {
+            before_action,
+            before_replacement,
+        }
+    }
+}
+
+impl FocusAuthority for MockFocusAuthority {
+    fn prove_source_focus_before_overlay_key_action(
+        &mut self,
+        _source: &SourceApplication,
+    ) -> FocusReceipt {
+        self.before_action.clone()
+    }
+
+    fn verify_source_focus_before_replacement(
+        &mut self,
+        _source: &SourceApplication,
+    ) -> FocusReceipt {
+        self.before_replacement.clone()
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct MockReplacementPort {
+    requests: Vec<SourceApplication>,
+}
+
+impl MockReplacementPort {
+    pub fn requests(&self) -> &[SourceApplication] {
+        &self.requests
+    }
+}
+
+impl ReplacementPort for MockReplacementPort {
+    fn dispatch_replacement(&mut self, source: SourceApplication) -> Result<(), PortError> {
+        self.requests.push(source);
+        Ok(())
+    }
 }
 
 impl MockCapturePort {
