@@ -1,7 +1,10 @@
 //! Capture decisions remain fail-closed until platform adapters provide attribution.
 
-use crate::ports::{CapturePort, PortError, Quiescence};
-use crate::receipt::{CaptureReceipt, OperationToken, PlatformEvidence, SourceApplication};
+use crate::ports::{CapturePort, ConditionalRestore, PortError, Quiescence};
+use crate::receipt::{
+    CaptureReceipt, ClipboardSnapshot, OperationToken, PlatformEvidence, SourceApplication,
+    WriteMarker,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum CaptureDecision {
@@ -9,6 +12,38 @@ pub enum CaptureDecision {
     Rejected,
     TimedOutQuiescent,
     QuiescenceUnavailable,
+}
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum CleanupDecision {
+    Restored,
+    PreservedDifferentMarker,
+    PreservedNoMarkerProof,
+}
+
+pub fn snapshot_before_capture(
+    port: &mut impl CapturePort,
+) -> Result<ClipboardSnapshot, PortError> {
+    let snapshot = port.snapshot_clipboard()?;
+    let marker = port.current_marker()?;
+
+    if marker == WriteMarker(snapshot.marker) {
+        Ok(snapshot)
+    } else {
+        Err(PortError::Unavailable)
+    }
+}
+
+pub fn restore_original_if_owned(
+    port: &mut impl CapturePort,
+    original: ClipboardSnapshot,
+    operation_marker: WriteMarker,
+) -> CleanupDecision {
+    match port.restore_snapshot_if_marker(operation_marker, original) {
+        ConditionalRestore::Restored => CleanupDecision::Restored,
+        ConditionalRestore::MarkerChanged => CleanupDecision::PreservedDifferentMarker,
+        ConditionalRestore::Unavailable => CleanupDecision::PreservedNoMarkerProof,
+    }
 }
 
 pub fn capture_once(

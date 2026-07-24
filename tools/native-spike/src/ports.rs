@@ -1,6 +1,8 @@
 use std::collections::VecDeque;
 
-use crate::receipt::{CaptureReceipt, ClipboardSnapshot, OperationToken, SourceApplication};
+use crate::receipt::{
+    CaptureReceipt, ClipboardSnapshot, OperationToken, SourceApplication, WriteMarker,
+};
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PortError {
@@ -13,8 +15,21 @@ pub enum Quiescence {
     Unavailable,
 }
 
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub enum ConditionalRestore {
+    Restored,
+    MarkerChanged,
+    Unavailable,
+}
+
 pub trait CapturePort {
     fn snapshot_clipboard(&self) -> Result<ClipboardSnapshot, PortError>;
+    fn current_marker(&self) -> Result<WriteMarker, PortError>;
+    fn restore_snapshot_if_marker(
+        &mut self,
+        expected_marker: WriteMarker,
+        snapshot: ClipboardSnapshot,
+    ) -> ConditionalRestore;
     fn dispatch_copy(
         &mut self,
         source: SourceApplication,
@@ -36,8 +51,11 @@ pub struct CopyDispatch {
 #[derive(Debug)]
 pub struct MockCapturePort {
     snapshot: ClipboardSnapshot,
+    clipboard: ClipboardSnapshot,
     observations: VecDeque<Option<CaptureReceipt>>,
     quiescence: Quiescence,
+    marker_reads_available: bool,
+    competing_write_at_restore: Option<ClipboardSnapshot>,
     pub dispatched: Vec<CopyDispatch>,
     cancellation_requests: Vec<OperationToken>,
 }
@@ -48,9 +66,12 @@ impl MockCapturePort {
         observations: impl IntoIterator<Item = CaptureReceipt>,
     ) -> Self {
         Self {
+            clipboard: snapshot.clone(),
             snapshot,
             observations: observations.into_iter().map(Some).collect(),
             quiescence: Quiescence::Confirmed,
+            marker_reads_available: true,
+            competing_write_at_restore: None,
             dispatched: Vec::new(),
             cancellation_requests: Vec::new(),
         }
@@ -62,9 +83,12 @@ impl MockCapturePort {
         quiescence: Quiescence,
     ) -> Self {
         Self {
+            clipboard: snapshot.clone(),
             snapshot,
             observations: observations.into_iter().collect(),
             quiescence,
+            marker_reads_available: true,
+            competing_write_at_restore: None,
             dispatched: Vec::new(),
             cancellation_requests: Vec::new(),
         }
@@ -77,11 +101,57 @@ impl MockCapturePort {
     pub fn cancellation_requests(&self) -> usize {
         self.cancellation_requests.len()
     }
+
+    pub fn set_clipboard(&mut self, text: impl Into<String>, marker: WriteMarker) {
+        self.clipboard = ClipboardSnapshot {
+            text: text.into(),
+            marker: marker.0,
+        };
+    }
+
+    pub fn clipboard_text(&self) -> &str {
+        &self.clipboard.text
+    }
+
+    pub fn fail_marker_reads(&mut self) {
+        self.marker_reads_available = false;
+    }
+
+    pub fn set_competing_write_at_restore(&mut self, text: impl Into<String>, marker: WriteMarker) {
+        self.competing_write_at_restore = Some(ClipboardSnapshot {
+            text: text.into(),
+            marker: marker.0,
+        });
+    }
 }
 
 impl CapturePort for MockCapturePort {
     fn snapshot_clipboard(&self) -> Result<ClipboardSnapshot, PortError> {
         Ok(self.snapshot.clone())
+    }
+
+    fn current_marker(&self) -> Result<WriteMarker, PortError> {
+        self.marker_reads_available
+            .then_some(WriteMarker(self.clipboard.marker))
+            .ok_or(PortError::Unavailable)
+    }
+
+    fn restore_snapshot_if_marker(
+        &mut self,
+        expected_marker: WriteMarker,
+        snapshot: ClipboardSnapshot,
+    ) -> ConditionalRestore {
+        if !self.marker_reads_available {
+            return ConditionalRestore::Unavailable;
+        }
+        if let Some(competing_write) = self.competing_write_at_restore.take() {
+            self.clipboard = competing_write;
+        }
+        if self.clipboard.marker != expected_marker.0 {
+            return ConditionalRestore::MarkerChanged;
+        }
+        self.clipboard = snapshot;
+        ConditionalRestore::Restored
     }
 
     fn dispatch_copy(
