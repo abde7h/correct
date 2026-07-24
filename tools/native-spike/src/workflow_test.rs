@@ -1,9 +1,9 @@
-use crate::ports::MockCapturePort;
+use crate::ports::{MockCapturePort, Quiescence};
 use crate::receipt::{
     CaptureReceipt, ClipboardSnapshot, OperationToken, PlatformEvidence, SourceApplication,
     WriteMarker,
 };
-use crate::workflow::{capture_once, CaptureDecision};
+use crate::workflow::{capture_once, capture_with_poll_limit, CaptureDecision};
 
 fn source() -> SourceApplication {
     SourceApplication {
@@ -122,4 +122,75 @@ fn rejects_a_competing_first_write_without_reading_a_later_valid_receipt() {
 
     assert_eq!(decision, CaptureDecision::Rejected);
     assert_eq!(capture_port.pending_observations(), 1);
+}
+
+#[test]
+fn final_poll_expiry_quiesces_without_promoting_a_late_receipt() {
+    let expected_source = source();
+    let late_valid = receipt(OperationToken(7), expected_source.clone(), true, true);
+    let mut capture_port = MockCapturePort::with_polls(
+        ClipboardSnapshot {
+            text: "before".into(),
+            marker: 3,
+        },
+        [None, None, Some(late_valid)],
+        Quiescence::Confirmed,
+    );
+
+    let decision =
+        capture_with_poll_limit(&mut capture_port, expected_source, OperationToken(7), 2).unwrap();
+
+    assert_eq!(decision, CaptureDecision::TimedOutQuiescent);
+    assert_eq!(capture_port.cancellation_requests(), 1);
+    assert_eq!(capture_port.pending_observations(), 1);
+}
+
+#[test]
+fn unavailable_quiescence_proof_fails_closed_without_text() {
+    let mut capture_port = MockCapturePort::with_polls(
+        ClipboardSnapshot {
+            text: "before".into(),
+            marker: 3,
+        },
+        [None],
+        Quiescence::Unavailable,
+    );
+
+    let decision =
+        capture_with_poll_limit(&mut capture_port, source(), OperationToken(7), 1).unwrap();
+
+    assert_eq!(decision, CaptureDecision::QuiescenceUnavailable);
+    assert_eq!(capture_port.cancellation_requests(), 1);
+}
+
+#[test]
+fn accepts_a_valid_receipt_before_the_allowed_poll_window_expires() {
+    let expected_source = source();
+    let mut capture_port = MockCapturePort::with_polls(
+        ClipboardSnapshot {
+            text: "before".into(),
+            marker: 3,
+        },
+        [
+            None,
+            Some(receipt(
+                OperationToken(7),
+                expected_source.clone(),
+                true,
+                true,
+            )),
+        ],
+        Quiescence::Unavailable,
+    );
+
+    let decision =
+        capture_with_poll_limit(&mut capture_port, expected_source, OperationToken(7), 2).unwrap();
+
+    assert_eq!(
+        decision,
+        CaptureDecision::Accepted {
+            text: "selected text".into()
+        }
+    );
+    assert_eq!(capture_port.cancellation_requests(), 0);
 }

@@ -111,3 +111,37 @@
 
 - [ ] 1.3 Partial: competing foreign first write is now deterministic and fail-closed; source/operation/unattributed mismatches and valid acceptance remain green. Remaining: ambiguous platform evidence beyond mock flags, post-final-poll completion, cancellation/quiescence success, unavailable quiescence, marker faults, and focus theft.
 - [ ] 1.4 Partial: first observed ambiguity is terminal and cannot be skipped for later text. Remaining: tokenized lifecycle, platform-evidenced adapters, poll expiry/quiescence or guarded late drainage, exact-marker restoration, and viability failure recording for unavailable proof.
+
+## Quiescence Guard Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-03-quiescence-guard` targeting `feat/nitido-02-attribution-guard`.
+- Boundary: a bounded capture poll now requests cancellation through `CapturePort` after its final permitted empty poll. Confirmed quiescence returns `TimedOutQuiescent`; unavailable proof returns distinct `QuiescenceUnavailable`. Both variants contain no text.
+- Fail-closed behavior: a queued receipt after final-poll expiry remains unread after cancellation is requested. A valid attributed receipt observed within the permitted window retains the existing `Accepted` result.
+- Task state: 1.3 and 1.4 remain unchecked; this slice excludes platform adapters, safe late drainage, marker restoration, focus, and the remaining deterministic cases.
+
+## Quiescence RED-to-GREEN Evidence
+
+| Phase | Command / scenario | Exact result |
+|---|---|---|
+| RED | `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` before the port/workflow implementation | Exit 101; compilation failed with `E0432`/`E0599` because `Quiescence`, `capture_with_poll_limit`, `MockCapturePort::with_polls`, and safe terminal decision variants did not exist. |
+| GREEN format | `cargo fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0 after formatting the new tests. |
+| GREEN focused | `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` | Exit 0; 6 passed, 0 failed, 2 filtered out. |
+| GREEN full crate | `cargo test --manifest-path "tools/native-spike/Cargo.toml"` | Exit 0; 8 unit tests passed, 0 failed; 0 doc-tests passed. |
+
+## Quiescence Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` — exit 0; 6 passed, 0 failed, 2 filtered out. |
+| Runtime harness command/scenario and exact result | Deterministic `MockCapturePort` poll queue — exit 0; final-poll expiry calls the cancellation/quiescence port once, preserves a queued late receipt, returns no text for confirmed or unavailable proof, and accepts an in-window valid receipt. Native OS runtime is N/A because platform adapters are deliberately out of scope. |
+| Rollback boundary | Revert the quiescence additions in `tools/native-spike/src/ports.rs`, `tools/native-spike/src/workflow.rs`, `tools/native-spike/src/workflow_test.rs`, and this section. This removes only bounded-poll cancellation and terminal decisions while retaining prior receipt-attribution guards. |
+
+## Current Partial Task Progress
+
+- [ ] 1.3 Partial: deterministic final-poll expiry, confirmed quiescence, unavailable quiescence, no-late-promotion, and in-window acceptance now pass. Remaining: ambiguous platform evidence beyond mock flags, safe attributed late drainage, marker faults, and focus theft.
+- [ ] 1.4 Partial: deterministic cancellation/quiescence contract fails closed with distinct no-text terminal states. Remaining: tokenized platform lifecycle, platform-evidenced adapters, guarded late drainage, exact-marker restoration, and viability failure recording.
+
+## Quiescence Guard Review Budget and Cleanup
+
+- Current child candidate relative to `feat/nitido-02-attribution-guard`: 141 authored additions plus 12 deletions in source/tests before progress metadata; within the 350-line target and 400-line hard limit.
+- Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-03-quiescence-{red,green}`. Both external target directories and regenerated `tools/native-spike/Cargo.lock` were removed; no crate-local `target/` remains.
