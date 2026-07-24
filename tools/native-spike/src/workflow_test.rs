@@ -168,6 +168,73 @@ fn unavailable_quiescence_proof_fails_closed_without_text() {
 }
 
 #[test]
+fn drains_an_attributed_late_completion_without_promoting_its_text() {
+    let expected_source = source();
+    let late_valid = receipt(OperationToken(7), expected_source.clone(), true, true);
+    let mut capture_port = MockCapturePort::with_polls(
+        ClipboardSnapshot {
+            text: "before".into(),
+            marker: 3,
+        },
+        [None, Some(late_valid)],
+        Quiescence::Unavailable,
+    );
+    capture_port.set_clipboard("selected text", WriteMarker(11));
+
+    let decision =
+        capture_with_poll_limit(&mut capture_port, expected_source, OperationToken(7), 1).unwrap();
+
+    assert_eq!(decision, CaptureDecision::LateCompletionDrained);
+    assert_ne!(
+        decision,
+        CaptureDecision::Accepted {
+            text: "selected text".into()
+        }
+    );
+    assert_eq!(capture_port.pending_observations(), 0);
+}
+
+#[test]
+fn late_drain_rejects_an_ambiguous_or_foreign_first_receipt_without_reading_a_later_valid_receipt()
+{
+    let expected_source = source();
+    let ambiguous_first = receipt(OperationToken(7), expected_source.clone(), false, true);
+    let foreign_first = receipt(
+        OperationToken(8),
+        SourceApplication {
+            application_id: "com.example.foreign".into(),
+            process_id: 99,
+        },
+        false,
+        false,
+    );
+    let valid_later = receipt(OperationToken(7), expected_source.clone(), true, true);
+
+    for first_receipt in [ambiguous_first, foreign_first] {
+        let mut capture_port = MockCapturePort::with_polls(
+            ClipboardSnapshot {
+                text: "before".into(),
+                marker: 3,
+            },
+            [None, Some(first_receipt), Some(valid_later.clone())],
+            Quiescence::Unavailable,
+        );
+        capture_port.set_clipboard("ambiguous text", WriteMarker(11));
+
+        let decision = capture_with_poll_limit(
+            &mut capture_port,
+            expected_source.clone(),
+            OperationToken(7),
+            1,
+        )
+        .unwrap();
+
+        assert_eq!(decision, CaptureDecision::LateDrainRejected);
+        assert_eq!(capture_port.pending_observations(), 1);
+    }
+}
+
+#[test]
 fn accepts_a_valid_receipt_before_the_allowed_poll_window_expires() {
     let expected_source = source();
     let mut capture_port = MockCapturePort::with_polls(
