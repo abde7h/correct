@@ -40,8 +40,8 @@ Draft/no-merge tracker `feat/nitido` → `main` only. Children target their imme
 
 ## Phase 1: Viability Spike
 
-- [ ] 1.1 [S] Create `tools/native-spike/` Cargo tests, mocked ports, and receipt schema.
-- [ ] 1.2 [S] Parallel `tools/native-spike/evidence/preflight.md`: macOS+Windows devices, five apps/OS, developer accounts/certificates.
+- [x] 1.1 [S] Create `tools/native-spike/` Cargo tests, mocked ports, and receipt schema.
+- [x] 1.2 [S] Parallel `tools/native-spike/evidence/preflight.md`: macOS+Windows devices, five apps/OS, developer accounts/certificates.
 - [ ] 1.3 [M] RED `tools/native-spike/src/workflow_test.rs`: stale/invalid fail closed; competing first write, ambiguous attribution, post-final-poll Copy completion, cancellation/quiescence success, unavailable quiescence, existing marker faults, and focus theft are deterministic.
 - [ ] 1.4 [L] Implement disposable native ports/guards: tokenized Copy lifecycle returns platform-evidenced source/operation attribution; no unattributed text reaches proxy/replacement; poll expiry waits for quiescence or guarded late drainage. Preserve exact-marker restoration and fail viability on ambiguity/unavailable proof.
 - [ ] 1.5 [M] Implement `tools/native-spike/src/` key/overlay harness: macOS pre-created window and Windows overlay retain source focus.

@@ -1,21 +1,22 @@
 schema: spec-driven
 
-project: corrector
+project: Corrector
 product: Nitido
 artifact_store: hybrid
-execution_mode: interactive
+execution_mode: auto
 strict_tdd: false
 
 context: |
-  Project: corrector; product working name: Nitido.
-  Repository is a new, non-Git, currently empty project.
-  No application stack or Tauri scaffold is present yet; do not infer one.
-  Testing, linting, type checking, and formatting tools are not detected.
-  SDD delivery uses force-chained PRs with a 400-line review budget.
+  Project: Corrector; product working name: Nitido.
+  Repository: Git branch feat/nitido-01-spike-core; current files are SDD/documentation bootstrap artifacts.
+  No application source, Tauri scaffold, package manifest, Cargo workspace, or CI configuration is present.
+  Planned architecture: Tauri v2/Rust native core, React/TypeScript/Tailwind overlay, and an owned proxy; implementation is not detected yet.
+  Testing, linting, type checking, formatting, build commands, and test runners are not detected.
+  SDD persistence resolves to both OpenSpec and Engram; delivery uses force-chained PRs with a 400-line review budget.
 
 testing:
   strict_tdd: false
-  detected: 2026-07-23
+  detected: 2026-07-24
   runner:
     available: false
     command: ""
