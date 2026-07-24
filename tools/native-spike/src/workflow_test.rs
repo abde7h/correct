@@ -1,12 +1,15 @@
-use crate::ports::{MockCapturePort, Quiescence};
+use crate::ports::{
+    FocusReceipt, MockCapturePort, MockFocusAuthority, MockReplacementPort, Quiescence,
+};
 use crate::receipt::{
     CaptureReceipt, ClipboardSnapshot, OperationToken, PlatformEvidence, SourceApplication,
     WriteMarker,
 };
 use crate::workflow::{
-    capture_once, capture_with_poll_limit, restore_original_if_owned, snapshot_before_capture,
-    viability_failure_for_cleanup, viability_failure_for_snapshot, CaptureDecision,
-    CleanupDecision, ViabilityFailure, ViabilityFailureRecord,
+    capture_once, capture_with_poll_limit, dispatch_replacement_after_non_activating_action,
+    restore_original_if_owned, snapshot_before_capture, viability_failure_for_cleanup,
+    viability_failure_for_snapshot, CaptureDecision, CleanupDecision,
+    NonActivatingOverlayKeyAction, ReplacementDecision, ViabilityFailure, ViabilityFailureRecord,
 };
 
 fn source() -> SourceApplication {
@@ -264,6 +267,82 @@ fn accepts_a_valid_receipt_before_the_allowed_poll_window_expires() {
         }
     );
     assert_eq!(capture_port.cancellation_requests(), 0);
+}
+
+#[test]
+fn dispatches_mocked_replacement_only_when_source_focus_is_retained_before_and_after_action() {
+    let expected_source = source();
+    let mut focus = MockFocusAuthority::new(
+        FocusReceipt::SourceRetained(expected_source.clone()),
+        FocusReceipt::SourceRetained(expected_source.clone()),
+    );
+    let mut replacement = MockReplacementPort::default();
+
+    let decision = dispatch_replacement_after_non_activating_action(
+        &mut focus,
+        &mut replacement,
+        expected_source.clone(),
+        NonActivatingOverlayKeyAction::AcceptCorrected,
+    )
+    .unwrap();
+
+    assert_eq!(decision, ReplacementDecision::Dispatched);
+    assert_eq!(replacement.requests(), &[expected_source]);
+}
+
+#[test]
+fn focus_theft_or_changed_source_before_or_after_the_action_fails_closed_without_replacement() {
+    let expected_source = source();
+    let other_source = SourceApplication {
+        application_id: "com.example.other".into(),
+        process_id: 99,
+    };
+
+    for (before, after) in [
+        (
+            FocusReceipt::SourceRetained(other_source.clone()),
+            FocusReceipt::SourceRetained(expected_source.clone()),
+        ),
+        (
+            FocusReceipt::SourceRetained(expected_source.clone()),
+            FocusReceipt::SourceRetained(other_source.clone()),
+        ),
+    ] {
+        let mut focus = MockFocusAuthority::new(before, after);
+        let mut replacement = MockReplacementPort::default();
+
+        let decision = dispatch_replacement_after_non_activating_action(
+            &mut focus,
+            &mut replacement,
+            expected_source.clone(),
+            NonActivatingOverlayKeyAction::AcceptCorrected,
+        )
+        .unwrap();
+
+        assert_eq!(decision, ReplacementDecision::FocusNotRetained);
+        assert!(replacement.requests().is_empty());
+    }
+}
+
+#[test]
+fn unavailable_focus_proof_fails_closed_without_promoting_a_replacement_request() {
+    let expected_source = source();
+    let mut focus = MockFocusAuthority::new(
+        FocusReceipt::SourceRetained(expected_source.clone()),
+        FocusReceipt::Unavailable,
+    );
+    let mut replacement = MockReplacementPort::default();
+
+    let decision = dispatch_replacement_after_non_activating_action(
+        &mut focus,
+        &mut replacement,
+        expected_source,
+        NonActivatingOverlayKeyAction::AcceptCorrected,
+    )
+    .unwrap();
+
+    assert_eq!(decision, ReplacementDecision::FocusNotRetained);
+    assert!(replacement.requests().is_empty());
 }
 
 #[test]
