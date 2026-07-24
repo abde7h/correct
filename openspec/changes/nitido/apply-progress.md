@@ -145,3 +145,44 @@
 
 - Current child candidate relative to `feat/nitido-02-attribution-guard`: 141 authored additions plus 12 deletions in source/tests before progress metadata; within the 350-line target and 400-line hard limit.
 - Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-03-quiescence-{red,green}`. Both external target directories and regenerated `tools/native-spike/Cargo.lock` were removed; no crate-local `target/` remains.
+
+## Exact-Marker Restoration Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-04-marker-restore` targeting `feat/nitido-03-quiescence-guard`.
+- Boundary: deterministic snapshot and cleanup guard only. Before capture, the workflow snapshots original text and requires the immediately read marker to agree with that snapshot. Cleanup restores only when the current marker exactly equals the recorded operation-owned marker.
+- Fail-closed behavior: a different marker preserves current data regardless of content equality. Unavailable marker proof returns `PreservedNoMarkerProof` without issuing a restore.
+- Task state: 1.3 and 1.4 remain unchecked. This slice excludes platform adapters, token lifecycle, safe late drainage, focus, and full viability recording.
+
+## Exact-Marker RED-to-GREEN Evidence
+
+| Phase | Command / scenario | Exact result |
+|---|---|---|
+| RED | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-04-marker-restore-red'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` after adding tests and before production changes | Exit 101; 10 compile errors (`E0432`/`E0599`) for missing snapshot/cleanup APIs and mock marker controls. |
+| GREEN format | `& "C:\Users\Windows\.cargo\bin\cargo.exe" fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0. |
+| GREEN focused | `& "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` | Exit 0; 11 passed, 0 failed, 2 filtered out. |
+| GREEN full crate | `& "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml"` | Exit 0; 13 unit tests passed, 0 failed; 0 doc-tests passed. |
+
+## Exact-Marker Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | `workflow_test` exit 0; 11 passed, 0 failed, 2 filtered out. It covers authoritative pre-capture snapshot, owned-marker restoration, later different-marker/different-text preservation, identical-text race preservation, and unavailable marker proof. |
+| Runtime harness command/scenario and exact result | Deterministic `MockCapturePort` clipboard scenario exit 0. Native OS runtime is N/A because platform adapters are explicitly out of scope for this child. |
+| Rollback boundary | Revert exact-marker additions in `tools/native-spike/src/ports.rs`, `workflow.rs`, `workflow_test.rs`, and this section. Earlier capture attribution and quiescence guards remain intact. |
+
+## Updated Partial Task Progress
+
+- [ ] 1.3 Partial: adds deterministic marker snapshot/restoration race tests. Remaining: ambiguous platform evidence, safe attributed late drainage, marker write faults, and focus theft.
+- [ ] 1.4 Partial: exact-marker cleanup now restores only owned writes and preserves mismatched or unverifiable marker states. Remaining: tokenized platform lifecycle/adapters, guarded late drainage, complete marker fault coverage, and viability-failure recording.
+
+## Exact-Marker Review Budget and Cleanup
+
+- Current child candidate relative to `feat/nitido-03-quiescence-guard`: source/tests are 158 authored additions plus 3 deletions before this progress entry; the whole child remains within the 350-line target and 400-line hard limit.
+- Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-04-marker-restore-{red,green}`. Both external targets and regenerated `tools/native-spike/Cargo.lock` were removed; no crate-local `target/` remains.
+
+## R3-001 Atomic Restore Correction
+
+- Replaced cleanup's marker-read/restore sequence with one `CapturePort::restore_snapshot_if_marker` operation.
+- The port result distinguishes restored, changed-marker preservation, and unavailable-proof preservation; the mock applies a queued competing write inside that operation before comparing markers.
+- RED: focused boundary test exited 101 with missing mock-boundary control. GREEN: formatter exit 0, workflow tests 12 passed, full crate 14 passed.
+- Correction delta from the pre-correction working tree: 44 additions, 1 deletion in source/tests; this note adds 7 lines, for 52 authored changed lines, within the 80-line correction budget.

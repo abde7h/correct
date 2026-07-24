@@ -3,7 +3,10 @@ use crate::receipt::{
     CaptureReceipt, ClipboardSnapshot, OperationToken, PlatformEvidence, SourceApplication,
     WriteMarker,
 };
-use crate::workflow::{capture_once, capture_with_poll_limit, CaptureDecision};
+use crate::workflow::{
+    capture_once, capture_with_poll_limit, restore_original_if_owned, snapshot_before_capture,
+    CaptureDecision, CleanupDecision,
+};
 
 fn source() -> SourceApplication {
     SourceApplication {
@@ -193,4 +196,94 @@ fn accepts_a_valid_receipt_before_the_allowed_poll_window_expires() {
         }
     );
     assert_eq!(capture_port.cancellation_requests(), 0);
+}
+
+#[test]
+fn snapshots_the_original_clipboard_and_authoritative_marker_before_capture() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+
+    let snapshot = snapshot_before_capture(&mut capture_port).unwrap();
+
+    assert_eq!(snapshot, original);
+}
+
+#[test]
+fn restores_the_original_snapshot_only_while_its_marker_is_current() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("nitido temporary", WriteMarker(11));
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::Restored);
+    assert_eq!(capture_port.clipboard_text(), "original clipboard");
+}
+
+#[test]
+fn preserves_a_later_different_marker_with_different_content() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("another application", WriteMarker(12));
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::PreservedDifferentMarker);
+    assert_eq!(capture_port.clipboard_text(), "another application");
+}
+
+#[test]
+fn preserves_an_identical_content_race_when_its_marker_is_different() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("original clipboard", WriteMarker(12));
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::PreservedDifferentMarker);
+    assert_eq!(capture_port.clipboard_text(), "original clipboard");
+}
+
+#[test]
+fn unavailable_marker_proof_preserves_the_current_clipboard() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("later clipboard", WriteMarker(12));
+    capture_port.fail_marker_reads();
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::PreservedNoMarkerProof);
+    assert_eq!(capture_port.clipboard_text(), "later clipboard");
+}
+
+#[test]
+fn preserves_a_competing_write_that_arrives_at_the_conditional_restore_boundary() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("nitido temporary", WriteMarker(11));
+    capture_port.set_competing_write_at_restore("newer clipboard", WriteMarker(12));
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::PreservedDifferentMarker);
+    assert_eq!(capture_port.clipboard_text(), "newer clipboard");
 }
