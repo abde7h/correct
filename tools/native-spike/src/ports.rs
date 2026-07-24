@@ -7,6 +7,8 @@ use crate::receipt::{
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub enum PortError {
     Unavailable,
+    SnapshotProofUnavailable,
+    MarkerProofUnavailable,
 }
 
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -20,6 +22,7 @@ pub enum ConditionalRestore {
     Restored,
     MarkerChanged,
     Unavailable,
+    WriteFault,
 }
 
 pub trait CapturePort {
@@ -54,7 +57,9 @@ pub struct MockCapturePort {
     clipboard: ClipboardSnapshot,
     observations: VecDeque<Option<CaptureReceipt>>,
     quiescence: Quiescence,
+    snapshot_available: bool,
     marker_reads_available: bool,
+    restore_write_available: bool,
     competing_write_at_restore: Option<ClipboardSnapshot>,
     pub dispatched: Vec<CopyDispatch>,
     cancellation_requests: Vec<OperationToken>,
@@ -70,7 +75,9 @@ impl MockCapturePort {
             snapshot,
             observations: observations.into_iter().map(Some).collect(),
             quiescence: Quiescence::Confirmed,
+            snapshot_available: true,
             marker_reads_available: true,
+            restore_write_available: true,
             competing_write_at_restore: None,
             dispatched: Vec::new(),
             cancellation_requests: Vec::new(),
@@ -87,7 +94,9 @@ impl MockCapturePort {
             snapshot,
             observations: observations.into_iter().collect(),
             quiescence,
+            snapshot_available: true,
             marker_reads_available: true,
+            restore_write_available: true,
             competing_write_at_restore: None,
             dispatched: Vec::new(),
             cancellation_requests: Vec::new(),
@@ -117,6 +126,14 @@ impl MockCapturePort {
         self.marker_reads_available = false;
     }
 
+    pub fn fail_snapshot(&mut self) {
+        self.snapshot_available = false;
+    }
+
+    pub fn fail_restore_write(&mut self) {
+        self.restore_write_available = false;
+    }
+
     pub fn set_competing_write_at_restore(&mut self, text: impl Into<String>, marker: WriteMarker) {
         self.competing_write_at_restore = Some(ClipboardSnapshot {
             text: text.into(),
@@ -127,13 +144,15 @@ impl MockCapturePort {
 
 impl CapturePort for MockCapturePort {
     fn snapshot_clipboard(&self) -> Result<ClipboardSnapshot, PortError> {
-        Ok(self.snapshot.clone())
+        self.snapshot_available
+            .then_some(self.snapshot.clone())
+            .ok_or(PortError::SnapshotProofUnavailable)
     }
 
     fn current_marker(&self) -> Result<WriteMarker, PortError> {
         self.marker_reads_available
             .then_some(WriteMarker(self.clipboard.marker))
-            .ok_or(PortError::Unavailable)
+            .ok_or(PortError::MarkerProofUnavailable)
     }
 
     fn restore_snapshot_if_marker(
@@ -143,6 +162,9 @@ impl CapturePort for MockCapturePort {
     ) -> ConditionalRestore {
         if !self.marker_reads_available {
             return ConditionalRestore::Unavailable;
+        }
+        if !self.restore_write_available {
+            return ConditionalRestore::WriteFault;
         }
         if let Some(competing_write) = self.competing_write_at_restore.take() {
             self.clipboard = competing_write;

@@ -19,6 +19,20 @@ pub enum CleanupDecision {
     Restored,
     PreservedDifferentMarker,
     PreservedNoMarkerProof,
+    PreservedOperationalFault,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ViabilityFailure {
+    SnapshotProofUnavailable,
+    MarkerProofUnavailable,
+    RestoreProofUnavailable,
+    RestoreWriteFault,
+}
+
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub struct ViabilityFailureRecord {
+    pub failure: ViabilityFailure,
 }
 
 pub fn snapshot_before_capture(
@@ -30,7 +44,7 @@ pub fn snapshot_before_capture(
     if marker == WriteMarker(snapshot.marker) {
         Ok(snapshot)
     } else {
-        Err(PortError::Unavailable)
+        Err(PortError::MarkerProofUnavailable)
     }
 }
 
@@ -43,6 +57,31 @@ pub fn restore_original_if_owned(
         ConditionalRestore::Restored => CleanupDecision::Restored,
         ConditionalRestore::MarkerChanged => CleanupDecision::PreservedDifferentMarker,
         ConditionalRestore::Unavailable => CleanupDecision::PreservedNoMarkerProof,
+        ConditionalRestore::WriteFault => CleanupDecision::PreservedOperationalFault,
+    }
+}
+
+pub fn viability_failure_for_snapshot(error: &PortError) -> Option<ViabilityFailureRecord> {
+    match error {
+        PortError::SnapshotProofUnavailable => Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::SnapshotProofUnavailable,
+        }),
+        PortError::MarkerProofUnavailable => Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::MarkerProofUnavailable,
+        }),
+        PortError::Unavailable => None,
+    }
+}
+
+pub fn viability_failure_for_cleanup(decision: &CleanupDecision) -> Option<ViabilityFailureRecord> {
+    match decision {
+        CleanupDecision::PreservedNoMarkerProof => Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::RestoreProofUnavailable,
+        }),
+        CleanupDecision::PreservedOperationalFault => Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::RestoreWriteFault,
+        }),
+        CleanupDecision::Restored | CleanupDecision::PreservedDifferentMarker => None,
     }
 }
 

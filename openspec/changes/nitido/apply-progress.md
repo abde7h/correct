@@ -186,3 +186,37 @@
 - The port result distinguishes restored, changed-marker preservation, and unavailable-proof preservation; the mock applies a queued competing write inside that operation before comparing markers.
 - RED: focused boundary test exited 101 with missing mock-boundary control. GREEN: formatter exit 0, workflow tests 12 passed, full crate 14 passed.
 - Correction delta from the pre-correction working tree: 44 additions, 1 deletion in source/tests; this note adds 7 lines, for 52 authored changed lines, within the 80-line correction budget.
+
+## Viability Faults Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-05-viability-faults` targeting `feat/nitido-04-marker-restore`.
+- Boundary: mocked snapshot/marker/conditional-restore fault modelling and redacted viability records only; no OS adapter, focus/overlay, proxy, authentication, or release behavior.
+- Preservation outcomes remain distinct: `PreservedDifferentMarker` is safe preservation of a later write, `PreservedNoMarkerProof` is unavailable marker authority, and `PreservedOperationalFault` is a restore write fault. Neither unavailable proof nor an operational fault overwrites the current clipboard.
+- Viability records contain only a `ViabilityFailure` enum (`SnapshotProofUnavailable`, `MarkerProofUnavailable`, `RestoreProofUnavailable`, or `RestoreWriteFault`); they contain no selected/generated text or credentials.
+
+## Viability Faults RED-to-GREEN Evidence
+
+| Phase | Command / scenario | Exact result |
+|---|---|---|
+| RED | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-05-viability-faults-red'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` after adding fault tests and before production changes | Exit 101; `E0432`/`E0599` for missing viability mapping APIs, fault controls, and operational-fault cleanup decision. |
+| GREEN format | `& "C:\Users\Windows\.cargo\bin\cargo.exe" fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0 after formatting. |
+| GREEN focused | `$env:CARGO_TARGET_DIR='C:\Users\Windows\AppData\Local\Temp\opencode\nitido-05-viability-faults-green'; & "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` | Exit 0; 15 passed, 0 failed, 2 filtered out. |
+| GREEN full crate | `& "C:\Users\Windows\.cargo\bin\cargo.exe" test --manifest-path "tools/native-spike/Cargo.toml"` | Exit 0; 17 unit tests passed, 0 failed; 0 doc-tests passed. |
+
+## Viability Faults Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | `workflow_test` with external target — exit 0; 15 passed, 0 failed, 2 filtered out. Tests cover restore write fault, snapshot/marker proof faults, redacted viability records, and existing marker race/restore guards. |
+| Runtime harness command/scenario and exact result | Deterministic `MockCapturePort` clipboard harness — exit 0. It proves a restore write fault leaves the temporary clipboard unchanged, unavailable proofs produce no payload-bearing record, and a later marker remains a separate safe-preservation outcome. Native OS runtime is N/A because adapters are out of scope. |
+| Rollback boundary | Revert the viability-fault additions in `tools/native-spike/src/ports.rs`, `tools/native-spike/src/workflow.rs`, `tools/native-spike/src/workflow_test.rs`, and this section. Earlier attribution, quiescence, and atomic marker-restoration behavior remains intact. |
+
+## Updated Partial Task Progress
+
+- [ ] 1.3 Partial: deterministic restore write fault, snapshot proof failure, marker proof failure, redacted viability receipt, and existing race/restore behaviors are green. Remaining: platform ambiguous evidence, safe attributed late drainage, and focus theft.
+- [ ] 1.4 Partial: explicit port faults fail closed and map to deterministic viability failures without clipboard overwrite or payload retention. Remaining: tokenized platform adapters, guarded late drainage, focus behavior, and real-app viability evidence.
+
+## Viability Faults Review Budget and Cleanup
+
+- Current child candidate relative to `feat/nitido-04-marker-restore`: 141 additions plus 4 deletions in source/tests before this progress entry; 145 authored changed lines, within the 350-line target and 400-line hard limit.
+- Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-05-viability-faults-{red,green}`. Both external targets, regenerated `tools/native-spike/Cargo.lock`, and any crate-local target were removed.

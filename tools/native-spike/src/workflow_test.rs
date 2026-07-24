@@ -5,7 +5,8 @@ use crate::receipt::{
 };
 use crate::workflow::{
     capture_once, capture_with_poll_limit, restore_original_if_owned, snapshot_before_capture,
-    CaptureDecision, CleanupDecision,
+    viability_failure_for_cleanup, viability_failure_for_snapshot, CaptureDecision,
+    CleanupDecision, ViabilityFailure, ViabilityFailureRecord,
 };
 
 fn source() -> SourceApplication {
@@ -286,4 +287,79 @@ fn preserves_a_competing_write_that_arrives_at_the_conditional_restore_boundary(
 
     assert_eq!(decision, CleanupDecision::PreservedDifferentMarker);
     assert_eq!(capture_port.clipboard_text(), "newer clipboard");
+}
+
+#[test]
+fn restore_write_fault_preserves_the_current_clipboard_and_records_a_redacted_failure() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("nitido temporary", WriteMarker(11));
+    capture_port.fail_restore_write();
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::PreservedOperationalFault);
+    assert_eq!(capture_port.clipboard_text(), "nitido temporary");
+    assert_eq!(
+        viability_failure_for_cleanup(&decision),
+        Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::RestoreWriteFault
+        })
+    );
+}
+
+#[test]
+fn snapshot_and_marker_proof_faults_record_distinct_redacted_viability_failures() {
+    let original = ClipboardSnapshot {
+        text: "selected text must not enter the receipt".into(),
+        marker: 3,
+    };
+    let mut snapshot_fault_port = MockCapturePort::new(original.clone(), []);
+    snapshot_fault_port.fail_snapshot();
+    let snapshot_fault = snapshot_before_capture(&mut snapshot_fault_port).unwrap_err();
+
+    let mut marker_fault_port = MockCapturePort::new(original, []);
+    marker_fault_port.fail_marker_reads();
+    let marker_fault = snapshot_before_capture(&mut marker_fault_port).unwrap_err();
+
+    assert_eq!(
+        viability_failure_for_snapshot(&snapshot_fault),
+        Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::SnapshotProofUnavailable
+        })
+    );
+    assert_eq!(
+        viability_failure_for_snapshot(&marker_fault),
+        Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::MarkerProofUnavailable
+        })
+    );
+    let receipt = format!("{:?}", viability_failure_for_snapshot(&snapshot_fault));
+    assert!(!receipt.contains("selected text"));
+    assert!(!receipt.contains("generated output"));
+    assert!(!receipt.contains("credential"));
+}
+
+#[test]
+fn unavailable_restore_proof_is_distinct_from_later_marker_and_operational_fault() {
+    let original = ClipboardSnapshot {
+        text: "original clipboard".into(),
+        marker: 3,
+    };
+    let mut capture_port = MockCapturePort::new(original.clone(), []);
+    capture_port.set_clipboard("current clipboard", WriteMarker(11));
+    capture_port.fail_marker_reads();
+
+    let decision = restore_original_if_owned(&mut capture_port, original, WriteMarker(11));
+
+    assert_eq!(decision, CleanupDecision::PreservedNoMarkerProof);
+    assert_eq!(
+        viability_failure_for_cleanup(&decision),
+        Some(ViabilityFailureRecord {
+            failure: ViabilityFailure::RestoreProofUnavailable
+        })
+    );
 }
