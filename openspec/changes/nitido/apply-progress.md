@@ -57,3 +57,57 @@
 - Authored candidate: 262 additions plus deletions across the scoped candidate; 138 lines remain below the 400-line budget. No product files or later tasks were added.
 - The recovery target changed: `tools/native-spike/src/ports.rs` was Cargo-formatted and the task/progress evidence now records passing Cargo verification.
 - This replaces the prior unavailable-Cargo evidence with a new, honest recovery verification target. It does not establish Phase-1 real-app viability evidence.
+
+## Attribution Guard Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-02-attribution-guard` targeting `feat/nitido-01-spike-core`.
+- Boundary: deterministic mock receipt validation only. The workflow accepts text only when the observed receipt matches the dispatched source and operation and carries positive mock attribution evidence.
+- Fail-closed behavior: unattributed, source-mismatched, and operation-mismatched receipts yield `Rejected`; rejected decisions contain no text and cannot become an accepted capture result for future proxy or replacement boundaries.
+- Task state: 1.3 and 1.4 remain unchecked because this slice does not cover competing first writes, post-final-poll completion, cancellation/quiescence, marker cleanup faults, focus theft, or native platform adapters.
+
+## RED-to-GREEN Evidence
+
+| Phase | Command / scenario | Exact result |
+|---|---|---|
+| RED | `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` after adding deterministic acceptance/rejection tests and before guard implementation | Exit 101; compilation failed with `E0432` because `capture_once` and `CaptureDecision` did not exist. |
+| GREEN format | `cargo fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0; formatting check passed. |
+| GREEN tests | `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` | Exit 0; 2 tests passed, 0 failed, 2 filtered out. |
+
+## Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test` — exit 0; 2 passed, 0 failed, 2 filtered out. |
+| Runtime harness command/scenario and exact result | Same deterministic mocked `CapturePort` harness — exit 0; proves three rejected receipt variants never return `Accepted`, and one source/operation/evidence-matched receipt returns accepted text. Native OS runtime evidence is N/A for this deliberately adapter-free slice. |
+| Rollback boundary | Revert `tools/native-spike/src/lib.rs`, `tools/native-spike/src/workflow.rs`, `tools/native-spike/src/workflow_test.rs`, and this section. This removes only the receipt-attribution guard; prior spike contracts and preflight remain intact. |
+
+## Partial Task Progress
+
+- [ ] 1.3 Partial: deterministic RED cases now cover unattributed, source-mismatched, operation-mismatched rejection and one valid attributed acceptance. Remaining: competing first write, ambiguous attribution beyond mock flags, post-final-poll completion, cancellation/quiescence success, unavailable quiescence, marker faults, and focus theft.
+- [ ] 1.4 Partial: guard prevents rejected receipt text from becoming accepted capture output. Remaining: tokenized lifecycle, platform-evidenced adapters, poll expiry/quiescence or guarded late drainage, exact-marker restoration, and viability failure recording for unavailable proof.
+
+## Attribution Guard Review Budget
+
+- Current child candidate relative to `feat/nitido-01-spike-core`: 231 authored additions, 0 deletions; within the 400-line budget and below the 350-line target.
+- No generated `Cargo.lock` or crate-local `target/` directory is retained. Cargo build output is external under `C:\Users\Windows\AppData\Local\Temp\opencode\nitido-02-attribution-guard-target`.
+
+## Competing-First-Write Guard Subset
+
+- Boundary: the first observed post-dispatch receipt is terminal. A foreign or ambiguous first receipt returns `Rejected`; the workflow does not read past it to accept a later valid receipt.
+- RED: `cargo test --manifest-path "tools/native-spike/Cargo.toml" workflow_test::rejects_a_competing_first_write_without_reading_a_later_valid_receipt` exited 101 before mock observation inspection existed (`E0599`: missing `pending_observations`).
+- GREEN format: `cargo fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` exited 0.
+- GREEN focused test: the same command exited 0; 1 passed, 0 failed, 4 filtered out.
+- GREEN full crate: `cargo test --manifest-path "tools/native-spike/Cargo.toml"` exited 0; 5 unit tests passed, 0 failed; 0 doc-tests passed.
+
+## Competing-Write Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test | Competing foreign first receipt followed by valid attributed receipt — exit 0; decision is `Rejected` and one later receipt remains unobserved. |
+| Runtime harness | Deterministic `MockCapturePort` queue — exit 0; proves the capture boundary consumes only the first foreign receipt and never promotes later text. Native OS runtime is N/A because adapters remain out of scope. |
+| Rollback boundary | Revert `tools/native-spike/src/ports.rs`, the competing-write test in `tools/native-spike/src/workflow_test.rs`, and this section. The pre-existing receipt guard and all earlier evidence remain intact. |
+
+## Updated Partial Task Progress
+
+- [ ] 1.3 Partial: competing foreign first write is now deterministic and fail-closed; source/operation/unattributed mismatches and valid acceptance remain green. Remaining: ambiguous platform evidence beyond mock flags, post-final-poll completion, cancellation/quiescence success, unavailable quiescence, marker faults, and focus theft.
+- [ ] 1.4 Partial: first observed ambiguity is terminal and cannot be skipped for later text. Remaining: tokenized lifecycle, platform-evidenced adapters, poll expiry/quiescence or guarded late drainage, exact-marker restoration, and viability failure recording for unavailable proof.

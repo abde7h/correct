@@ -41,6 +41,10 @@ impl MockCapturePort {
             dispatched: Vec::new(),
         }
     }
+
+    pub fn pending_observations(&self) -> usize {
+        self.observations.len()
+    }
 }
 
 impl CapturePort for MockCapturePort {
