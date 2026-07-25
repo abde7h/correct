@@ -61,15 +61,14 @@ The system MUST distinguish offline, limit-reached, too-long, cancellation, and 
 
 ### Requirement: Owned proxy security and privacy
 
-Provider credentials MUST NOT enter the desktop client. The owned proxy MUST authenticate requests, enforce quota and subscription, and MAY cache identical transformation results, but MUST NOT retain server-side transformation history. Provider, identity, billing, hosting, retention, and telemetry vendors or policies remain unspecified.
+Provider credentials MUST NOT enter the desktop client. The owned proxy MUST authenticate requests and enforce quota and subscription, but MUST NOT log, cache, or otherwise persist payloads or retain server-side transformation history. Transient payloads MUST be discarded promptly after failure, rejection, cancellation, or completion unless an approved local-history policy applies to an accepted transformation. Provider, identity, billing, hosting, and non-payload telemetry vendors remain unspecified.
 
 #### Scenario: Client inspection
 - GIVEN an installed desktop artifact and its runtime traffic
 - WHEN credentials and provider calls are inspected
 - THEN no provider key or direct provider request MUST be present
 
-#### Scenario: Identical request is cached
-- GIVEN an authenticated request exactly matches a cacheable prior request
-- WHEN the proxy returns the cached result
-- THEN entitlement and quota policy MUST still be enforced
-- AND no server history entry MUST be created
+#### Scenario: Transformation does not complete acceptably
+- GIVEN a request fails, is rejected, or is cancelled after payload access
+- WHEN terminal cleanup runs
+- THEN prompt and generated payload MUST be discarded without logging or persistence

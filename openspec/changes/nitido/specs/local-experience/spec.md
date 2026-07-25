@@ -60,3 +60,17 @@ Settings MUST be reachable from the tray or menu bar while Nitido runs, includin
 - GIVEN Nitido is running and the overlay is closed
 - WHEN the user chooses settings from the tray or menu bar
 - THEN settings MUST open without invoking text capture
+
+### Requirement: Route-specific local states
+
+The local experience MUST distinguish `SourceBoundDirect`, `UserSupplied`, integration, and `Unavailable` states. Permission guidance MUST NOT imply payload access. Accepted read-only direct, `UserSupplied`, and integration results without validated write authority MUST expose explicit copy-result/manual paste; `Unavailable` MUST expose guidance only because it has no accepted result. `UserHandoff` MUST require its separate action and MUST NOT be presented as source-bound.
+
+#### Scenario: Accepted route lacks write authority
+- GIVEN an accepted result came from a read-only direct, user-supplied, or integration route without validated write authority
+- WHEN acceptance options are shown
+- THEN explicit copy-result/manual paste MUST be available without automatic source mutation
+
+#### Scenario: Permission denial is unavailable
+- GIVEN required Accessibility permission is denied
+- WHEN the local state is rendered
+- THEN guidance MUST identify `Unavailable` without result-copy controls or retained payload
