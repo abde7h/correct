@@ -105,6 +105,32 @@ fn rejects_unattributed_source_mismatched_and_operation_mismatched_receipts() {
 }
 
 #[test]
+fn rejects_unverified_macos_and_windows_receipts_until_a_platform_adapter_validates_them() {
+    let expected_source = source();
+    let mut macos = receipt(OperationToken(7), expected_source.clone(), true, true);
+    macos.evidence = PlatformEvidence::Macos {
+        audit_token: "unverified-audit-token".into(),
+    };
+
+    let mut windows = receipt(OperationToken(7), expected_source.clone(), true, true);
+    windows.evidence = PlatformEvidence::Windows { process_handle: 42 };
+
+    for observation in [macos, windows] {
+        let mut capture_port = port(observation);
+
+        let decision = capture_once(
+            &mut capture_port,
+            expected_source.clone(),
+            OperationToken(7),
+        )
+        .unwrap();
+
+        assert_eq!(decision, CaptureDecision::Rejected);
+        assert_eq!(capture_port.pending_observations(), 0);
+    }
+}
+
+#[test]
 fn rejects_a_competing_first_write_without_reading_a_later_valid_receipt() {
     let expected_source = source();
     let foreign_first = receipt(

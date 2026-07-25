@@ -289,3 +289,36 @@
 
 - Current child candidate relative to `feat/nitido-06-late-drainage`: source/tests are 196 additions plus 5 deletions before progress metadata; within the <=350 target and 400-line hard limit.
 - Cargo used unique external `nitido-07-focus-guard-{red,green,full}` targets. All external targets, regenerated `tools/native-spike/Cargo.lock`, and any crate-local `target/` were removed.
+
+## Platform Evidence Rejection Slice
+
+- Delivery: feature-branch-chain child follow-up to `feat/nitido-07-focus-guard`; no branch or PR was created in apply.
+- Boundary: deterministic proof that raw macOS audit-token and Windows process-handle evidence cannot promote captured text before an OS-specific adapter validates it against the dispatched source and operation.
+- Fail-closed behavior: each unverified platform receipt returns `Rejected`; no text is accepted and no later workflow boundary can use it for a proxy or replacement action.
+- Task state: 1.3 and 1.4 remain unchecked. This closes the remaining deterministic raw-platform-evidence rejection coverage, but it does not implement native macOS/Windows adapters or establish real-app viability evidence.
+
+## Platform Evidence Verification
+
+| Evidence | Command / scenario | Exact result |
+|---|---|---|
+| Format | `cargo fmt --manifest-path "tools/native-spike/Cargo.toml" -- --check` | Exit 0. |
+| Focused test | `cargo test --manifest-path "tools/native-spike/Cargo.toml" rejects_unverified_macos_and_windows_receipts_until_a_platform_adapter_validates_them` | Exit 0; 1 passed, 0 failed, 22 filtered out. |
+| Regression | `cargo test --manifest-path "tools/native-spike/Cargo.toml"` | Exit 0; 23 unit tests passed, 0 failed; 0 doc-tests passed. |
+
+## Platform Evidence Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | External-target focused Cargo test exited 0; 1 test passed, 0 failed, 22 filtered out. |
+| Runtime harness command/scenario and exact result | Deterministic `MockCapturePort` capture scenario exited 0; raw `PlatformEvidence::Macos` and `PlatformEvidence::Windows` receipts both return `Rejected`. Native OS runtime is N/A because no platform adapter or supported OS device harness was introduced. |
+| Rollback boundary | Revert the platform-evidence test in `tools/native-spike/src/workflow_test.rs` and this section. Existing capture guards and all prior work units remain intact. |
+
+## Updated Partial Task Progress
+
+- [ ] 1.3 Partial: all listed deterministic safety cases now include raw macOS/Windows evidence rejection. The task remains open pending the complete task definition and real platform evidence.
+- [ ] 1.4 Partial: the existing mock-only acceptance gate is explicitly proven to reject raw platform evidence. Tokenized native adapters and real-app viability evidence remain unimplemented.
+
+## Platform Evidence Review Budget and Cleanup
+
+- Current work-unit source/test change: 28 additions, 0 deletions; well below the 400-line hard limit.
+- Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-08-platform-evidence`. Generated crate-local `Cargo.lock` and `target/` artifacts are removed before handoff.
