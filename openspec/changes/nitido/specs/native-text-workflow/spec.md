@@ -6,97 +6,92 @@ Define the cross-platform selection, replacement, permission, overlay, and lifec
 
 ## Requirements
 
-### Requirement: Phase-1 viability gate
+### Requirement: Route-aware Phase-1 viability gate
 
-Downstream product work MUST NOT proceed until macOS and Windows evidence shows successful attributed capture and replacement in five heterogeneous applications per OS, exact-marker-authorized clipboard cleanup on every success, error, timeout, and cancellation path, proven Copy cancellation/quiescence or safe late-completion drainage, no loss of original-app focus, and all required keyboard commands. Unavailable or ambiguous capture attribution, marker authority, or quiescence proof MUST fail this gate.
+Phase 1 MUST classify each invocation as `SourceBoundDirect`, `CooperatingIntegration`, `UserSupplied`, or `Unavailable`. Evidence MUST cover five heterogeneous applications per OS; at least two per OS MUST pass stable `SourceBoundDirect`. Remaining apps MAY pass as `UserSupplied` where supported or MUST remain `Unavailable`. Deferred integrations MUST NOT contribute. Historical synthetic-Copy, quiescence, drainage, and marker evidence MUST NOT authorize acceptance.
 
-#### Scenario: Gate passes
-- GIVEN evidence from five heterogeneous applications on each supported OS
-- WHEN every required path and invariant passes
-- THEN the viability gate MUST pass
-- AND downstream work MAY proceed
+#### Scenario: Two-of-five viability passes
+- GIVEN route-aware evidence for five heterogeneous applications on each OS
+- WHEN at least two applications per OS pass stable `SourceBoundDirect`
+- THEN remaining applications MUST be honest `UserSupplied` passes or `Unavailable`
+- AND the direct-route portion of the gate MAY pass
 
-#### Scenario: Any evidence fails
-- GIVEN either OS, an application, path, or invariant lacks passing evidence
-- WHEN the gate is evaluated
-- THEN the gate MUST fail and downstream work MUST NOT proceed
+#### Scenario: Direct minimum is missed
+- GIVEN fewer than two applications on either OS pass stable `SourceBoundDirect`
+- WHEN viability is evaluated
+- THEN the gate MUST fail regardless of handoff or integration coverage
 
-### Requirement: Transactional selection and replacement
+### Requirement: Source-bound direct acquisition
 
-Before any capture or replacement clipboard activity, the system MUST snapshot the user's complete clipboard. The native platform port MUST dispatch simulated Copy under a port-owned operation token/lifecycle and return an attributed capture receipt that uses platform-specific evidence to bind the observed write to both that operation and the intended source application. A write marker proves ordering only, never actor or source attribution. No observed clipboard text MAY reach the proxy or replacement workflow unless receipt attribution succeeds.
+`DirectAccessibility` MUST use Windows UI Automation or macOS Accessibility and MUST NOT read the clipboard. Before payload access it MUST validate source, provider, and focus and establish the original selection target binding; it MUST read through that provider and immediately revalidate all of them. Accepted authority MUST bind that target using a provider-specific stable selected-range, anchor, or mutation handle plus revision/version evidence where supported. An unstable or unprovable result MUST be discarded as `Unavailable`.
 
-Competing or ambiguously attributed writes MUST be preserved, classified as `capture_ambiguity`, produce no provider call or replacement, and fail Phase-1 viability when reliable attribution is unavailable. Expiry of the bounded poll window MUST NOT complete capture: the port MUST prove cancellation plus quiescence or safely drain an attributed late completion under marker guards. If neither can be proved, the system MUST preserve the current clipboard, make no proxy or replacement action, surface or record the limitation, and fail Phase-1 viability. Real-application evidence, not a presumed universal OS API, MUST prove each platform adapter.
+#### Scenario: Original selection is bound
+- GIVEN a focused provider exposes a stable selection target
+- WHEN pre-read and immediate post-read source, provider, focus, target, and available revision evidence agree
+- THEN the payload MUST be `SourceBoundDirect`
+- AND its authority MUST identify the original selection target
 
-After an attributed capture write or Nitido replacement write, cleanup MAY restore the snapshot only when the current platform marker exactly equals the recorded post-write marker and all other transaction guards pass. Content equality, hashes, and fingerprints MUST NOT prove that no newer write occurred; they MAY only validate payload integrity or an expected value. A later write MUST change the marker and MUST be preserved even when its content is identical. If marker authority is unavailable or ambiguous, cleanup MUST preserve the current clipboard, surface or record the limitation, and fail Phase-1 viability.
+#### Scenario: Provider fails after read
+- GIVEN a provider has accessed candidate payload
+- WHEN post-read provider, source, focus, target, or revision validation fails
+- THEN the payload MUST be discarded without transformation, logging, persistence, or implicit clipboard access
 
-#### Scenario: Selection is replaced
-- GIVEN supported text is selected in the original application
-- WHEN the user accepts an output
-- THEN the selected text MUST be replaced
-- AND the original clipboard MUST be restored only if the current marker exactly matches the recorded post-write marker and all other transaction guards pass
+### Requirement: Explicit user handoff
 
-#### Scenario: Different marker with different content is preserved
-- GIVEN Nitido has placed or observed its temporary value during capture or replacement
-- WHEN the user or another application writes different content before cleanup and the platform marker changes
-- THEN Nitido MUST NOT restore its snapshot over the newer value
-- AND the newer clipboard value MUST remain unchanged
+After direct acquisition is unavailable, Nitido MAY present `UserHandoff` instructions but MUST NOT read the clipboard until a fresh second explicit user action. Accepted text MUST remain `UserSupplied` with source `Unknown`; it MUST NOT gain source-bound or replacement authority.
 
-#### Scenario: Different marker with identical content is preserved
-- GIVEN Nitido recorded its post-write marker and temporary content
-- WHEN a later write places identical content and changes the platform marker
-- THEN Nitido MUST NOT restore its snapshot
-- AND the later write MUST remain unchanged
+#### Scenario: Handoff is authorized
+- GIVEN direct acquisition is unavailable and handoff instructions are visible
+- WHEN the user performs the separate action within its validity window
+- THEN Nitido MAY read the supplied clipboard text as `UserSupplied` with source `Unknown`
 
-#### Scenario: Marker authority is unavailable or ambiguous
-- GIVEN capture or replacement reached cleanup
-- WHEN the post-write or current marker cannot be obtained or compared reliably, or its meaning is ambiguous
-- THEN Nitido MUST preserve the current clipboard and surface or record the cleanup limitation
-- AND the Phase-1 viability gate MUST fail
+#### Scenario: Handoff is absent or stale
+- GIVEN the second action is absent, expired, or belongs to another invocation
+- WHEN continuation is evaluated
+- THEN no clipboard payload MUST be read or transformed
 
-#### Scenario: Competing write precedes the first observed change
-- GIVEN simulated Copy is in flight and another actor writes before the first observed marker change
-- WHEN the port cannot attribute that write to the operation token and source application
-- THEN the competing clipboard value MUST be preserved and classified as `capture_ambiguity`
-- AND no observed text MUST reach the proxy or replacement workflow
+### Requirement: Cooperating integration trust
 
-#### Scenario: Attribution is ambiguous
-- GIVEN a changed clipboard marker and text are observed
-- WHEN platform evidence cannot bind the write unambiguously to the dispatched Copy and intended source application
-- THEN capture MUST fail closed as `capture_ambiguity`
-- AND no provider call or replacement MUST occur and Phase-1 viability MUST fail
+An optional integration MUST use an authenticated operation-bound envelope naming its host, provider, original target, payload, freshness, and capabilities. Invalid evidence MUST be rejected and discarded. Microsoft Word and Google Docs in Chromium integrations MUST remain deferred until after viability and MUST NOT contribute to the gate.
 
-#### Scenario: Copy completes just after the final poll
-- GIVEN the final bounded poll observes no attributed completion while Copy remains in flight
-- WHEN the source application completes that operation afterward
-- THEN the port MUST attribute and safely drain the late completion under marker guards before the transaction completes
-- AND cleanup MUST NOT claim preservation while the operation can still mutate the clipboard
+#### Scenario: Plugin evidence is replayed
+- GIVEN an integration envelope is stale, replayed, untrusted, or misbound
+- WHEN authenticity and operation binding are validated
+- THEN the result MUST be `Unavailable` and its payload MUST be discarded
 
-#### Scenario: Cancellation proves quiescence
-- GIVEN the bounded poll window expires without an attributed capture
-- WHEN the platform port cancels the operation and proves that it is quiescent
-- THEN the overlay MUST show an explicit Spanish no-selection message
-- AND the original clipboard and application focus MUST remain unchanged
+### Requirement: Original-target replacement and explicit fallback
 
-#### Scenario: Quiescence proof is unavailable
-- GIVEN Copy may still complete after cancellation or polling ends
-- WHEN the platform port cannot prove quiescence or safely drain an attributed late completion
-- THEN the current clipboard MUST be preserved and the limitation MUST be surfaced or recorded
-- AND no proxy or replacement action MUST occur and Phase-1 viability MUST fail
+Acquisition authority MUST retain the original target binding and exact acquired content only transiently in memory and MUST NOT log or persist either one or any payload-derived proof. Automatic replacement MUST use only a writable `SourceBoundDirect` or valid integration route and, immediately before mutation, MUST validate BOTH the original source, focus, provider, target, and write-capability binding and unchanged target content, proven by either a provider revision/version token showing no intervening change or a fresh read of that same bound target through the same provider that exactly matches the originally acquired content. Text equality without the same original target binding MUST NOT authorize mutation. If neither unchanged-content proof is available or the content differs, Nitido MUST NOT mutate and MUST offer explicit copy-result/manual paste; accepted read-only direct, `UserSupplied`, or integration results without write authority MUST offer the same fallback.
 
-### Requirement: Platform permissions
+#### Scenario: Original target remains writable
+- GIVEN an accepted result retains writable route authority for its original selection target
+- WHEN the user accepts and every immediate pre-write validation agrees
+- THEN Nitido MAY replace only that originally acquired target through the validated route
 
-On macOS, the system MUST check required accessibility permission and guide the user when it is missing. On Windows, normal operation MUST NOT require elevation.
+#### Scenario: Provider lacks revision support
+- GIVEN a writable provider lacks revision/version support and retains the original binding and acquired content transiently
+- WHEN a fresh read of that same bound target through the same provider exactly matches the originally acquired content and every binding validation agrees
+- THEN Nitido MAY replace only that originally acquired target through the validated route
 
-#### Scenario: macOS permission is missing
-- GIVEN required macOS accessibility permission is absent
-- WHEN the workflow starts
-- THEN a Spanish permission-missing state MUST explain how to grant it
-- AND no capture or replacement MUST be attempted
+#### Scenario: Bound target content changes before replacement
+- GIVEN the original source, focus, provider, target, and write-capability binding remains valid but the bound target content changed after acquisition
+- WHEN no revision token proves no intervening change or a fresh same-provider read differs from the originally acquired content
+- THEN Nitido MUST NOT mutate and MUST offer explicit copy-result/manual paste
 
-#### Scenario: Windows standard user
-- GIVEN Nitido runs as a non-elevated Windows user
-- WHEN the workflow is invoked in a supported application
-- THEN capture and replacement MUST remain available without elevation
+#### Scenario: Unavailable has no result
+- GIVEN acquisition is `Unavailable`
+- WHEN the terminal state is presented
+- THEN no payload or transformation result MUST be accepted
+- AND Nitido MUST NOT promise copy-result/manual paste
+
+### Requirement: Fail-closed permissions and prohibited acquisition
+
+Missing or refused macOS Accessibility permission, elevated Windows targets, protected or secure fields, unsupported providers, and unstable evidence MUST return `Unavailable` without payload access or retention. MVP MUST NOT use hidden temporary clipboard workflows, continuous monitoring, timing/owner/sequence attribution, OCR, Screen Recording, injection/drivers, or a privileged helper as proof.
+
+#### Scenario: Permission or protection blocks access
+- GIVEN permission is missing/refused or the target is elevated, protected, or secure
+- WHEN acquisition is invoked
+- THEN Nitido MUST explain `Unavailable` without accessing, retaining, or transforming payload
 
 ### Requirement: Keyboard-first bounded overlay
 
