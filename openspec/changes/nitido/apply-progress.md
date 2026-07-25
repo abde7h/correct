@@ -322,3 +322,39 @@
 
 - Current work-unit source/test change: 28 additions, 0 deletions; well below the 400-line hard limit.
 - Cargo used `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-08-platform-evidence`. Generated crate-local `Cargo.lock` and `target/` artifacts are removed before handoff.
+
+## Windows Viability Probe Slice
+
+- Delivery: feature-branch-chain child `feat/nitido-09-windows-viability-probe` targeting `feat/nitido-08-platform-evidence` at `85de57c3e6a1c4e4df7c1ae61649558b5ebb690f` (PR #10 parent).
+- Boundary: a Windows-only, read-only probe observes the foreground window identity and clipboard sequence number through `user32`. It does not dispatch Copy, open/read/write the clipboard, create a `CaptureReceipt`, or expose payload text.
+- Fail-closed behavior: public observations always return `WindowsViabilityOutcome::Inconclusive` with `AttributionAuthority::Unavailable`; the result cannot be promoted into capture, proxy, or replacement authority.
+- Task state: task 1.3 is complete because all listed deterministic safety cases now pass, including raw platform-evidence rejection and the probe's no-accepted-state contract. Task 1.4 remains unchecked: there is no tokenized native capture adapter or real attributed capture evidence.
+
+## Windows Viability Probe Evidence
+
+| Evidence | Command / scenario | Exact result |
+|---|---|---|
+| RED | External-target `cargo test --manifest-path 'tools/native-spike/Cargo.toml' windows_viability_test` before the module existed | Exit 101; `E0583` because `windows_viability` was absent. |
+| Format | `cargo fmt --manifest-path 'tools/native-spike/Cargo.toml' -- --check` | Exit 0. |
+| Focused test | External-target `cargo test --manifest-path 'tools/native-spike/Cargo.toml' windows_viability_test` | Exit 0; 2 passed, 0 failed, 23 filtered out. |
+| Full regression | External-target `cargo test --manifest-path 'tools/native-spike/Cargo.toml'` | Exit 0; 25 unit tests passed, 0 failed; 0 binary tests and 0 doc-tests passed. |
+| Runtime harness | External-target `cargo run --manifest-path 'tools/native-spike/Cargo.toml' --bin windows-viability-probe` on Windows | Exit 0; emitted `Inconclusive` with a foreground handle/process ID, clipboard sequence metadata, and `AttributionAuthority::Unavailable`. |
+
+## Windows Viability Probe Work Unit Evidence
+
+| Evidence | Result |
+|---|---|
+| Focused test command and exact result | `$env:CARGO_TARGET_DIR='C:\\Users\\Windows\\AppData\\Local\\Temp\\opencode\\nitido-09-windows-viability-probe-green'; & 'C:\\Users\\Windows\\.cargo\\bin\\cargo.exe' test --manifest-path 'tools/native-spike/Cargo.toml' windows_viability_test` — exit 0; 2 passed, 0 failed, 23 filtered out. |
+| Runtime harness command/scenario and exact result | Same external target with `cargo run --manifest-path 'tools/native-spike/Cargo.toml' --bin windows-viability-probe` — exit 0. The real Windows `user32` calls read only foreground-window/process and clipboard sequence metadata; output was inconclusive/fail-closed and contained no clipboard payload. |
+| Rollback boundary | Revert `tools/native-spike/Cargo.toml`, `src/lib.rs`, `src/windows_viability.rs`, `src/windows_viability_test.rs`, `src/bin/windows_viability_probe.rs`, the 1.3 checkbox, and this section. Earlier capture guards remain. |
+
+## Windows Viability Probe Review Budget and Cleanup
+
+- Authored change relative to `85de57c3e6a1c4e4df7c1ae61649558b5ebb690f`: 181 additions + 1 deletion = 182 lines, below the <=350 target and 400-line hard limit.
+- Cargo used only `CARGO_TARGET_DIR=C:\Users\Windows\AppData\Local\Temp\opencode\nitido-09-windows-viability-probe-{red,green}`. The external targets and generated crate-local `Cargo.lock` were removed; no crate-local `target/` remains.
+- Exclusions: no capture adapter, Copy dispatch, clipboard payload access, platform receipt acceptance, proxy/replacement integration, real-app five-application evidence, macOS implementation, commit, push, or PR mutation.
+
+## Current Task State
+
+- [x] 1.3 Deterministic workflow safety cases, including the fail-closed Windows probe contract.
+- [ ] 1.4 Partial: existing mock guards and the read-only probe do not establish tokenized platform attribution or real-app viability evidence.

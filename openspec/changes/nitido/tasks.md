@@ -42,7 +42,7 @@ Draft/no-merge tracker `feat/nitido` → `main` only. Children target their imme
 
 - [x] 1.1 [S] Create `tools/native-spike/` Cargo tests, mocked ports, and receipt schema.
 - [x] 1.2 [S] Parallel `tools/native-spike/evidence/preflight.md`: macOS+Windows devices, five apps/OS, developer accounts/certificates.
-- [ ] 1.3 [M] RED `tools/native-spike/src/workflow_test.rs`: stale/invalid fail closed; competing first write, ambiguous attribution, post-final-poll Copy completion, cancellation/quiescence success, unavailable quiescence, existing marker faults, and focus theft are deterministic.
+- [x] 1.3 [M] RED `tools/native-spike/src/workflow_test.rs`: stale/invalid fail closed; competing first write, ambiguous attribution, post-final-poll Copy completion, cancellation/quiescence success, unavailable quiescence, existing marker faults, and focus theft are deterministic.
 - [ ] 1.4 [L] Implement disposable native ports/guards: tokenized Copy lifecycle returns platform-evidenced source/operation attribution; no unattributed text reaches proxy/replacement; poll expiry waits for quiescence or guarded late drainage. Preserve exact-marker restoration and fail viability on ambiguity/unavailable proof.
 - [ ] 1.5 [M] Implement `tools/native-spike/src/` key/overlay harness: macOS pre-created window and Windows overlay retain source focus.
 - [ ] 1.6 [L] Record real-app evidence from five heterogeneous apps/OS proving capture attribution, Copy lifecycle/quiescence or late drainage, exact-marker cleanup, and focus/keys; unavailable or ambiguous attribution, quiescence, or marker evidence fails the hard gate.

@@ -6,3 +6,7 @@ publish = false
 
 [lib]
 path = "src/lib.rs"
+
+[[bin]]
+name = "windows-viability-probe"
+path = "src/bin/windows_viability_probe.rs"
