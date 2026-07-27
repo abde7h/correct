@@ -2,8 +2,8 @@
 
 ## Current Plan
 
-- Mandatory implementation state: 0/10 Units 01-10 complete.
-- Sole next unit: Unit 01 Windows UIA on `feat/nitido-12-windows-uia`.
+- Mandatory implementation state: 1/10 Units 01-10 complete.
+- Sole next unit: Unit 02 macOS AX after this Windows UIA child.
 - Optional scope: Unit 11 remains optional and does not gate verification or archive.
 - Authority boundary: all entries below are historical spike evidence and are non-authoritative for UIA, AX, or product completion.
 
@@ -367,3 +367,10 @@
 
 - [x] 1.3 Deterministic workflow safety cases, including the fail-closed Windows probe contract.
 - [ ] 1.4 Partial: existing mock guards and the read-only probe do not establish tokenized platform attribution or real-app viability evidence.
+
+## Unit 01 Windows UIA (Complete)
+
+- Production gate preserves source/focus PID agreement, binds harness reads to `Child::id()`, then uses owned process/token handles to reject access failures, protected processes, elevation, and non-medium integrity before secure/pattern/selection/`GetText`; post-read source/focus/provider/target/range and exact transient text must all match.
+- Verification exits 0: format check; focused `windows_uia_test` (3 passed); full locked suite (28 passed); locked all-targets check; prohibited API scan; `git diff --check`.
+- Rust-owned WPF fixture synchronized on private `READY`: `owned_target=true standard_integrity=true read_accepted=true read_stable=true internal_fixture_match=true write_capability=UnavailableNonAtomic target_unchanged=true prohibited_path=false payload_emitted=false`; child is killed/waited on success or error.
+- Authored candidate is 398 changed lines excluding generated `Cargo.lock`, within the hard 400-line limit. Receipt is payload-free/non-writable; no clipboard, injection, OCR, capture, monitoring, or persistence path exists. Rollback: `Cargo.toml`, `Cargo.lock`, `src/lib.rs`, `src/direct/windows_uia*.rs`, `src/direct/mod.rs`, `src/bin/windows_uia_harness.rs`, and these Unit 01 entries.

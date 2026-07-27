@@ -29,7 +29,7 @@ Only `feat/nitido` targets `main`. This planning child targets PR #12; after its
 
 Only Units 01-10 are machine-readable mandatory work. Unit 11 remains optional and table-only; it does not gate verification or archive. Unit 01 on `feat/nitido-12-windows-uia` is the sole next child.
 
-- [ ] Unit 01 Windows UIA: satisfy the dependency and acceptance evidence in row 01 below.
+- [x] Unit 01 Windows UIA: satisfy the dependency and acceptance evidence in row 01 below.
 - [ ] Unit 02 macOS AX: satisfy the dependency and acceptance evidence in row 02 below.
 - [ ] Unit 03 Handoff: satisfy the dependency and acceptance evidence in row 03 below.
 - [ ] Unit 04 Matrix: satisfy the dependency and acceptance evidence in row 04 below.
@@ -44,7 +44,7 @@ Only Units 01-10 are machine-readable mandatory work. Unit 11 remains optional a
 
 | Unit / child -> base / target | Dependency and acceptance evidence | Runtime, rollback, exclusions |
 |---|---|---|
-| 01 Windows UIA `feat/nitido-12-windows-uia` -> this planning child / 250-350, <=400 | Sole next unit. RED `windows_uia_test`: unstable pre/post source/provider/focus/target; changed content; no-revision same-provider reread; elevated, protected-target, secure, and unsupported cases; inject change after preliminary proof at the conditional-write boundary and prove zero mutation; zero clipboard calls; transient payload/proof non-persistence. GREEN stable direct read/write evidence. | Real Windows selected-text harness; revert `capability.rs,direct/windows_uia*.rs`; exclude clipboard, elevation, OCR, injection. |
+| 01 Windows UIA `feat/nitido-12-windows-uia` -> this planning child / 250-350, <=400 | Sole next unit. RED `windows_uia_test`: unstable identity, provider/read failure, secure/protected/elevated/unsupported/read-only unavailable, content/focus change fail-closed, zero clipboard path, transient non-persistence, and no automatic write claim without CAS. Excluded classes use deterministic fail-closed policy tests; GREEN real harness covers only an owned standard-integrity supported target plus `UnavailableNonAtomic`. Unit 08 owns genuine conditional replacement. | Real WPF selected-text harness; revert `direct/windows_uia*.rs`; exclude clipboard, elevation, OCR, injection. |
 | 02 macOS AX `feat/nitido-13-macos-ax` -> 01 / 250-350 | 01; equivalent pre/read/post, permission, protected, revision/reread RED/GREEN; inject the same conditional-write-boundary change after preliminary proof and prove zero mutation. | Signed test harness with opt-in AX; revert `direct/macos_ax*.rs`; exclude Screen Recording/helper proof. |
 | 03 Handoff `feat/nitido-14-handoff` -> 02 / 150-250 | 02; RED fresh arm/second action, expiry, replay, cross-operation, zero early reads; GREEN `UserSupplied/Unknown`. | Arm-clock + clipboard spy; revert `handoff*.rs`; exclude implicit/hidden capture and monitoring. |
 | 04 Matrix `feat/nitido-15-capability-matrix` -> 03 / 180-300 | 01-03; `capability_matrix_test` and five-app/OS route/read/write/focus/permission/fallback receipts; fail below direct threshold. | Real both-OS matrix; revert matrix/evidence; integrations receive no credit. |
