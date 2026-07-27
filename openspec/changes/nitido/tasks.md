@@ -20,10 +20,25 @@ Only `feat/nitido` targets `main`. This planning child targets PR #12; after its
 
 ## Preserved State and Policy
 
-- [x] 1.1 Preserve `tools/native-spike/` contracts, mocks, and receipt schema as historical evidence only.
-- [x] 1.2 Preserve `tools/native-spike/evidence/preflight.md` macOS/Windows readiness evidence.
-- [x] 1.3 Preserve deterministic clipboard/focus guards and the Windows `Inconclusive` probe; they establish no accessibility acquisition or replacement authority.
-- [x] 1.4 Unit 00 policy: >=2/5 stable `SourceBoundDirect` per OS; manual-paste fallback; Word/Google Docs Chromium plugins deferred; direct signed/notarized macOS with opt-in Accessibility; elevated/protected/secure, OCR/Screen Recording, injection/drivers, monitoring, hidden capture, metadata/helper proof excluded.
+- Preserve `tools/native-spike/` contracts, mocks, and receipt schema as historical evidence only.
+- Preserve `tools/native-spike/evidence/preflight.md` macOS/Windows readiness evidence.
+- Preserve deterministic clipboard/focus guards and the Windows `Inconclusive` probe; they establish no accessibility acquisition or replacement authority.
+- Preserve Unit 00 policy: >=2/5 stable `SourceBoundDirect` per OS; manual-paste fallback; Word/Google Docs Chromium plugins deferred; direct signed/notarized macOS with opt-in Accessibility; elevated/protected/secure, OCR/Screen Recording, injection/drivers, monitoring, hidden capture, metadata/helper proof excluded.
+
+## Machine-Readable Implementation State
+
+Only Units 01-10 are machine-readable mandatory work. Unit 11 remains optional and table-only; it does not gate verification or archive. Unit 01 on `feat/nitido-12-windows-uia` is the sole next child.
+
+- [ ] Unit 01 Windows UIA: satisfy the dependency and acceptance evidence in row 01 below.
+- [ ] Unit 02 macOS AX: satisfy the dependency and acceptance evidence in row 02 below.
+- [ ] Unit 03 Handoff: satisfy the dependency and acceptance evidence in row 03 below.
+- [ ] Unit 04 Matrix: satisfy the dependency and acceptance evidence in row 04 below.
+- [ ] Unit 05 Router: satisfy the dependency and acceptance evidence in row 05 below.
+- [ ] Unit 06 UX: satisfy the dependency and acceptance evidence in row 06 below.
+- [ ] Unit 07 Proxy: satisfy the dependency and acceptance evidence in row 07 below.
+- [ ] Unit 08 Replacement: satisfy the dependency and acceptance evidence in row 08 below.
+- [ ] Unit 09 Product: satisfy the dependency and acceptance evidence in row 09 below.
+- [ ] Unit 10 Release: satisfy the dependency and acceptance evidence in row 10 below.
 
 ## Autonomous Work Units
 

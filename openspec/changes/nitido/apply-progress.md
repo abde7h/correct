@@ -1,5 +1,14 @@
 # Apply Progress: Nitido
 
+## Current Plan
+
+- Mandatory implementation state: 0/10 Units 01-10 complete.
+- Sole next unit: Unit 01 Windows UIA on `feat/nitido-12-windows-uia`.
+- Optional scope: Unit 11 remains optional and does not gate verification or archive.
+- Authority boundary: all entries below are historical spike evidence and are non-authoritative for UIA, AX, or product completion.
+
+## Historical Spike Ledger
+
 ## Slice
 
 - Delivery: feature-branch-chain child `feat/nitido-01-spike-core` targeting `feat/nitido`.
