@@ -1,5 +1,6 @@
 //! Disposable deterministic contracts for the Phase-1 native workflow spike.
 
+pub mod direct;
 pub mod ports;
 pub mod receipt;
 pub mod windows_viability;
